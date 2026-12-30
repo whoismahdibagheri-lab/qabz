@@ -432,13 +432,28 @@
     const STORAGE_KEY = 'utility_bills_data_v1';
     const SETTINGS_KEY = 'utility_bills_settings_v1';
 
-    let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {
+    function safeLoad(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function safeSave(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (_) {}
+    }
+
+    let settings = safeLoad(SETTINGS_KEY, {
       name1: 'خانوار اول',
       name2: 'خانوار دوم',
       pct1: 50
-    };
+    });
 
-    let records = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [
+    let records = safeLoad(STORAGE_KEY, [
       {
         month: '1405/10',
         waterAmt: 450000, waterDue: '1405/10/25', waterStatus: 'در انتظار پرداخت',
@@ -446,7 +461,7 @@
         elecAmt: 720000, elecDue: '1405/10/26', elecStatus: 'پرداخت‌شده',
         note: 'نمونه پیش‌فرض'
       }
-    ];
+    ]);
 
     function fmt(n) {
       return Number(n || 0).toLocaleString('fa-IR');
@@ -463,7 +478,7 @@
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       document.getElementById(tabId).classList.add('active');
-      btn.classList.add('active');
+      if (btn) btn.classList.add('active');
       if (tabId === 'tab-list') renderList();
       if (tabId === 'tab-report') renderReport();
       if (tabId === 'tab-settings') loadSettingsUI();
@@ -505,7 +520,7 @@
       };
       const idx = records.findIndex(r => r.month === month);
       if (idx >= 0) records[idx] = rec; else records.unshift(rec);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      safeSave(STORAGE_KEY, records);
       showToast('دوره با موفقیت ذخیره شد');
       resetForm();
     }
@@ -578,7 +593,7 @@
     function deleteRecord(i) {
       if (confirm('آیا این دوره حذف شود؟')) {
         records.splice(i, 1);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        safeSave(STORAGE_KEY, records);
         renderList();
         showToast('حذف شد');
       }
@@ -601,20 +616,37 @@
       const tot = r.waterAmt + r.gasAmt + r.elecAmt;
       const s1 = Math.round(tot * (settings.pct1 / 100));
       const s2 = tot - s1;
-      const text = `گزارش قبوض مشترک - دوره ${r.month}
-` +
-        `آب: ${fmt(r.waterAmt)} تومان (${r.waterStatus})
-` +
-        `گاز: ${fmt(r.gasAmt)} تومان (${r.gasStatus})
-` +
-        `برق: ${fmt(r.elecAmt)} تومان (${r.elecStatus})
-` +
-        `جمع کل: ${fmt(tot)} تومان
-` +
-        `سهم ${settings.name1}: ${fmt(s1)} تومان
-` +
-        `سهم ${settings.name2}: ${fmt(s2)} تومان`;
-      navigator.clipboard.writeText(text).then(() => showToast('متن گزارش کپی شد'));
+      const text = [
+        `گزارش قبوض مشترک - دوره ${r.month}`,
+        `آب: ${fmt(r.waterAmt)} تومان (${r.waterStatus})`,
+        `گاز: ${fmt(r.gasAmt)} تومان (${r.gasStatus})`,
+        `برق: ${fmt(r.elecAmt)} تومان (${r.elecStatus})`,
+        `جمع کل: ${fmt(tot)} تومان`,
+        `سهم ${settings.name1}: ${fmt(s1)} تومان`,
+        `سهم ${settings.name2}: ${fmt(s2)} تومان`
+      ].join('\n');
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast('متن گزارش کپی شد'))
+          .catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('متن گزارش کپی شد');
+      } catch (_) {
+        showToast('امکان کپی خودکار نیست');
+      }
+      document.body.removeChild(ta);
     }
 
     function loadSettingsUI() {
@@ -633,27 +665,28 @@
       settings.name1 = document.getElementById('s-name1').value.trim() || 'خانوار اول';
       settings.name2 = document.getElementById('s-name2').value.trim() || 'خانوار دوم';
       settings.pct1 = Math.min(100, Math.max(0, Number(document.getElementById('s-pct1').value) || 50));
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      safeSave(SETTINGS_KEY, settings);
       updatePreview();
       showToast('تنظیمات ذخیره شد');
     }
 
     function exportCSV() {
-      let csv = '﻿ماه,آب,وضعیت آب,گاز,وضعیت گاز,برق,وضعیت برق,جمع کل,سهم خانوار اول,سهم خانوار دوم,توضیحات
-';
+      const headers = ['ماه','آب','وضعیت آب','گاز','وضعیت گاز','برق','وضعیت برق','جمع کل','سهم خانوار اول','سهم خانوار دوم','توضیحات'];
+      const rows = [headers.join(',')];
       records.forEach(r => {
         const tot = r.waterAmt + r.gasAmt + r.elecAmt;
         const s1 = Math.round(tot * (settings.pct1 / 100));
         const s2 = tot - s1;
-        csv += `"${r.month}",${r.waterAmt},"${r.waterStatus}",${r.gasAmt},"${r.gasStatus}",${r.elecAmt},"${r.elecStatus}",${tot},${s1},${s2},"${r.note}"
-`;
+        rows.push(`"${r.month}",${r.waterAmt},"${r.waterStatus}",${r.gasAmt},"${r.gasStatus}",${r.elecAmt},"${r.elecStatus}",${tot},${s1},${s2},"${r.note}"`);
       });
+      const csv = '\uFEFF' + rows.join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = 'utility_bills.csv';
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     if ('serviceWorker' in navigator) {
