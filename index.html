@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1B365D" />
+  <meta name="description" content="اپلیکیشن تقسیم ماهانه قبوض مشترک آب، گاز و برق" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>تقسیم ماهانه قبوض</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #1B365D;
+      --navy-light: #2B4C7E;
+      --bg: #F4F6F9;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+      --water: #0284C7;
+      --water-bg: #E0F2FE;
+      --gas: #EA580C;
+      --gas-bg: #FFEDD5;
+      --elec: #16A34A;
+      --elec-bg: #DCFCE7;
+      --teal: #0D9488;
+      --teal-bg: #CCFBF1;
+      --danger: #DC2626;
+      --danger-bg: #FEE2E2;
+      --warn: #D97706;
+      --warn-bg: #FEF3C7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+      line-height: 1.5;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--navy), var(--navy-light));
+      color: #fff;
+      padding: 18px 16px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    header h1 { font-size: 1.15rem; font-weight: 700; }
+    header p { font-size: 0.78rem; color: #CBD5E1; margin-top: 2px; }
+
+    .container { max-width: 600px; margin: 0 auto; padding: 14px; }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      color: var(--text);
+      background: #F8FAFC;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--navy-light);
+      background: #fff;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+    .bill-box {
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+    }
+    .bill-box.water { background: #F0F9FF; border-color: #BAE6FD; }
+    .bill-box.gas { background: #FFF7ED; border-color: #FED7AA; }
+    .bill-box.elec { background: #F0FDF4; border-color: #BBF7D0; }
+    .bill-box-header { font-size: 0.88rem; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .water .bill-box-header { color: var(--water); }
+    .gas .bill-box-header { color: var(--gas); }
+    .elec .bill-box-header { color: var(--elec); }
+
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--navy); color: #fff; }
+    .btn-secondary { background: #E2E8F0; color: var(--text); margin-top: 8px; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); padding: 6px 10px; font-size: 0.78rem; width: auto; }
+    .btn-sm { padding: 7px 12px; font-size: 0.8rem; width: auto; border-radius: 8px; }
+
+    .summary-hero {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .share-card {
+      background: var(--teal-bg);
+      border: 1px solid #99F6E4;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .share-card .lbl { font-size: 0.78rem; color: #0F766E; font-weight: 600; }
+    .share-card .val { font-size: 1.05rem; font-weight: 800; color: #115E59; margin-top: 4px; }
+
+    .total-banner {
+      background: var(--navy);
+      color: #fff;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .total-banner .lbl { font-size: 0.8rem; color: #CBD5E1; }
+    .total-banner .val { font-size: 1.4rem; font-weight: 800; margin-top: 2px; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .badge-paid { background: var(--elec-bg); color: var(--elec); }
+    .badge-pending { background: var(--warn-bg); color: var(--warn); }
+    .badge-overdue { background: var(--danger-bg); color: var(--danger); }
+
+    .record-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .record-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .record-month { font-weight: 800; color: var(--navy); font-size: 1rem; }
+    .record-total { font-weight: 700; font-size: 0.92rem; }
+    .record-bills { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; font-size: 0.76rem; margin-bottom: 8px; }
+    .record-bill-cell { background: #F8FAFC; padding: 6px; border-radius: 8px; text-align: center; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 4px 10px;
+      z-index: 100;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: 0.74rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 4px 10px;
+      border-radius: 10px;
+    }
+    .nav-btn.active { color: var(--navy); font-weight: 700; background: #EFF6FF; }
+    .nav-icon { font-size: 1.2rem; }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .toast {
+      position: fixed;
+      bottom: 82px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0F172A;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>تقسیم ماهانه قبوض مشترک</h1>
+    <p>آب، گاز و برق — محاسبه خودکار سهم خانوارها (تومان)</p>
+  </header>
+
+  <div class="container">
+    <!-- TAB 1: ثبت ماه جدید -->
+    <div id="tab-add" class="tab-pane active">
+      <div class="card">
+        <div class="card-title">
+          <span id="form-title">ثبت یا ویرایش دوره جدید</span>
+        </div>
+
+        <div class="form-group">
+          <label for="f-month">ماه / دوره (مثلاً ۱۴۰۵/۱۰)</label>
+          <input type="text" id="f-month" placeholder="1405/10" dir="ltr" style="text-align:center;font-weight:700;" />
+        </div>
+
+        <!-- Water -->
+        <div class="bill-box water">
+          <div class="bill-box-header">💧 قبض آب</div>
+          <div class="grid-3">
+            <div>
+              <label>مبلغ (تومان)</label>
+              <input type="number" id="f-water-amt" placeholder="0" inputmode="numeric" />
+            </div>
+            <div>
+              <label>مهلت پرداخت</label>
+              <input type="text" id="f-water-due" placeholder="1405/10/25" dir="ltr" />
+            </div>
+            <div>
+              <label>وضعیت</label>
+              <select id="f-water-status">
+                <option value="در انتظار پرداخت">در انتظار</option>
+                <option value="پرداخت‌شده">پرداخت‌شده</option>
+                <option value="معوق">معوق</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gas -->
+        <div class="bill-box gas">
+          <div class="bill-box-header">🔥 قبض گاز</div>
+          <div class="grid-3">
+            <div>
+              <label>مبلغ (تومان)</label>
+              <input type="number" id="f-gas-amt" placeholder="0" inputmode="numeric" />
+            </div>
+            <div>
+              <label>مهلت پرداخت</label>
+              <input type="text" id="f-gas-due" placeholder="1405/10/28" dir="ltr" />
+            </div>
+            <div>
+              <label>وضعیت</label>
+              <select id="f-gas-status">
+                <option value="در انتظار پرداخت">در انتظار</option>
+                <option value="پرداخت‌شده">پرداخت‌شده</option>
+                <option value="معوق">معوق</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Electricity -->
+        <div class="bill-box elec">
+          <div class="bill-box-header">⚡ قبض برق</div>
+          <div class="grid-3">
+            <div>
+              <label>مبلغ (تومان)</label>
+              <input type="number" id="f-elec-amt" placeholder="0" inputmode="numeric" />
+            </div>
+            <div>
+              <label>مهلت پرداخت</label>
+              <input type="text" id="f-elec-due" placeholder="1405/10/26" dir="ltr" />
+            </div>
+            <div>
+              <label>وضعیت</label>
+              <select id="f-elec-status">
+                <option value="در انتظار پرداخت">در انتظار</option>
+                <option value="پرداخت‌شده">پرداخت‌شده</option>
+                <option value="معوق">معوق</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="f-note">توضیحات</label>
+          <input type="text" id="f-note" placeholder="نکته یا شماره پیگیری..." />
+        </div>
+
+        <!-- Live Preview -->
+        <div class="total-banner" style="padding:10px;">
+          <div class="lbl">جمع کل این ماه</div>
+          <div class="val" id="preview-total">۰ تومان</div>
+        </div>
+        <div class="summary-hero" style="margin-bottom:14px;">
+          <div class="share-card">
+            <div class="lbl" id="prev-name1">خانوار اول (۵۰٪)</div>
+            <div class="val" id="prev-share1">۰</div>
+          </div>
+          <div class="share-card">
+            <div class="lbl" id="prev-name2">خانوار دوم (۵۰٪)</div>
+            <div class="val" id="prev-share2">۰</div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="saveRecord()">ذخیره دوره</button>
+        <button class="btn btn-secondary" onclick="resetForm()">پاک کردن فرم</button>
+      </div>
+    </div>
+
+    <!-- TAB 2: لیست دوره‌ها -->
+    <div id="tab-list" class="tab-pane">
+      <div class="card">
+        <div class="card-title">
+          <span>تاریخچه قبوض ثبت‌شده</span>
+          <button class="btn btn-secondary btn-sm" style="margin:0;" onclick="exportCSV()">خروجی CSV</button>
+        </div>
+        <div id="records-container"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: گزارش و خلاصه -->
+    <div id="tab-report" class="tab-pane">
+      <div class="card">
+        <div class="card-title">گزارش تجمیعی و اشتراک‌گذاری</div>
+        <div class="total-banner">
+          <div class="lbl">جمع کل همه دوره‌های ثبت‌شده</div>
+          <div class="val" id="rep-grand-total">۰ تومان</div>
+        </div>
+        <div class="summary-hero" style="margin-bottom:14px;">
+          <div class="share-card">
+            <div class="lbl" id="rep-name1">خانوار اول</div>
+            <div class="val" id="rep-share1">۰ تومان</div>
+          </div>
+          <div class="share-card">
+            <div class="lbl" id="rep-name2">خانوار دوم</div>
+            <div class="val" id="rep-share2">۰ تومان</div>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="shareLatestReport()">کپی گزارش آخرین ماه برای پیام‌رسان</button>
+      </div>
+    </div>
+
+    <!-- TAB 4: تنظیمات -->
+    <div id="tab-settings" class="tab-pane">
+      <div class="card">
+        <div class="card-title">تنظیمات خانوارها و درصد سهم</div>
+        <div class="form-group">
+          <label>نام خانوار اول</label>
+          <input type="text" id="s-name1" />
+        </div>
+        <div class="form-group">
+          <label>نام خانوار دوم</label>
+          <input type="text" id="s-name2" />
+        </div>
+        <div class="form-group">
+          <label>درصد سهم خانوار اول (۰ تا ۱۰۰)</label>
+          <input type="number" id="s-pct1" min="0" max="100" oninput="updatePct2()" />
+        </div>
+        <div class="form-group">
+          <label>درصد سهم خانوار دوم (محاسبه خودکار)</label>
+          <input type="number" id="s-pct2" disabled />
+        </div>
+        <button class="btn btn-primary" onclick="saveSettings()">ذخیره تنظیمات</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('tab-add', this)">
+      <span class="nav-icon">➕</span><span>ثبت ماه</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('tab-list', this)">
+      <span class="nav-icon">📋</span><span>تاریخچه</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('tab-report', this)">
+      <span class="nav-icon">📊</span><span>گزارش</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('tab-settings', this)">
+      <span class="nav-icon">⚙️</span><span>تنظیمات</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'utility_bills_data_v1';
+    const SETTINGS_KEY = 'utility_bills_settings_v1';
+
+    let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {
+      name1: 'خانوار اول',
+      name2: 'خانوار دوم',
+      pct1: 50
+    };
+
+    let records = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [
+      {
+        month: '1405/10',
+        waterAmt: 450000, waterDue: '1405/10/25', waterStatus: 'در انتظار پرداخت',
+        gasAmt: 2100000, gasDue: '1405/10/28', gasStatus: 'در انتظار پرداخت',
+        elecAmt: 720000, elecDue: '1405/10/26', elecStatus: 'پرداخت‌شده',
+        note: 'نمونه پیش‌فرض'
+      }
+    ];
+
+    function fmt(n) {
+      return Number(n || 0).toLocaleString('fa-IR');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btn.classList.add('active');
+      if (tabId === 'tab-list') renderList();
+      if (tabId === 'tab-report') renderReport();
+      if (tabId === 'tab-settings') loadSettingsUI();
+    }
+
+    function updatePreview() {
+      const w = Number(document.getElementById('f-water-amt').value) || 0;
+      const g = Number(document.getElementById('f-gas-amt').value) || 0;
+      const e = Number(document.getElementById('f-elec-amt').value) || 0;
+      const total = w + g + e;
+      const s1 = Math.round(total * (settings.pct1 / 100));
+      const s2 = total - s1;
+      document.getElementById('preview-total').textContent = fmt(total) + ' تومان';
+      document.getElementById('prev-name1').textContent = `${settings.name1} (${settings.pct1}٪)`;
+      document.getElementById('prev-name2').textContent = `${settings.name2} (${100 - settings.pct1}٪)`;
+      document.getElementById('prev-share1').textContent = fmt(s1);
+      document.getElementById('prev-share2').textContent = fmt(s2);
+    }
+
+    ['f-water-amt', 'f-gas-amt', 'f-elec-amt'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updatePreview);
+    });
+
+    function saveRecord() {
+      const month = document.getElementById('f-month').value.trim();
+      if (!month) { showToast('لطفاً ماه/دوره را وارد کنید'); return; }
+      const rec = {
+        month,
+        waterAmt: Number(document.getElementById('f-water-amt').value) || 0,
+        waterDue: document.getElementById('f-water-due').value.trim(),
+        waterStatus: document.getElementById('f-water-status').value,
+        gasAmt: Number(document.getElementById('f-gas-amt').value) || 0,
+        gasDue: document.getElementById('f-gas-due').value.trim(),
+        gasStatus: document.getElementById('f-gas-status').value,
+        elecAmt: Number(document.getElementById('f-elec-amt').value) || 0,
+        elecDue: document.getElementById('f-elec-due').value.trim(),
+        elecStatus: document.getElementById('f-elec-status').value,
+        note: document.getElementById('f-note').value.trim()
+      };
+      const idx = records.findIndex(r => r.month === month);
+      if (idx >= 0) records[idx] = rec; else records.unshift(rec);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      showToast('دوره با موفقیت ذخیره شد');
+      resetForm();
+    }
+
+    function resetForm() {
+      ['f-month','f-water-amt','f-water-due','f-gas-amt','f-gas-due','f-elec-amt','f-elec-due','f-note'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      updatePreview();
+    }
+
+    function badgeClass(st) {
+      if (st === 'پرداخت‌شده') return 'badge-paid';
+      if (st === 'معوق') return 'badge-overdue';
+      return 'badge-pending';
+    }
+
+    function renderList() {
+      const cont = document.getElementById('records-container');
+      if (!records.length) {
+        cont.innerHTML = '<p style="text-align:center;color:#64748B;font-size:0.88rem;">هنوز دوره‌ای ثبت نشده است.</p>';
+        return;
+      }
+      cont.innerHTML = records.map((r, i) => {
+        const tot = r.waterAmt + r.gasAmt + r.elecAmt;
+        const s1 = Math.round(tot * (settings.pct1 / 100));
+        const s2 = tot - s1;
+        return `
+          <div class="record-item">
+            <div class="record-top">
+              <span class="record-month">دوره ${r.month}</span>
+              <span class="record-total">${fmt(tot)} تومان</span>
+            </div>
+            <div class="record-bills">
+              <div class="record-bill-cell">💧 آب<br><b>${fmt(r.waterAmt)}</b><br><span class="badge ${badgeClass(r.waterStatus)}">${r.waterStatus}</span></div>
+              <div class="record-bill-cell">🔥 گاز<br><b>${fmt(r.gasAmt)}</b><br><span class="badge ${badgeClass(r.gasStatus)}">${r.gasStatus}</span></div>
+              <div class="record-bill-cell">⚡ برق<br><b>${fmt(r.elecAmt)}</b><br><span class="badge ${badgeClass(r.elecStatus)}">${r.elecStatus}</span></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;color:#0F766E;font-weight:600;margin-bottom:6px;">
+              <span>${settings.name1}: ${fmt(s1)}</span>
+              <span>${settings.name2}: ${fmt(s2)}</span>
+            </div>
+            ${r.note ? `<div style="font-size:0.75rem;color:#64748B;margin-bottom:6px;">📝 ${r.note}</div>` : ''}
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+              <button class="btn btn-secondary btn-sm" style="margin:0;" onclick="editRecord(${i})">ویرایش</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteRecord(${i})">حذف</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function editRecord(i) {
+      const r = records[i];
+      document.getElementById('f-month').value = r.month;
+      document.getElementById('f-water-amt').value = r.waterAmt;
+      document.getElementById('f-water-due').value = r.waterDue;
+      document.getElementById('f-water-status').value = r.waterStatus;
+      document.getElementById('f-gas-amt').value = r.gasAmt;
+      document.getElementById('f-gas-due').value = r.gasDue;
+      document.getElementById('f-gas-status').value = r.gasStatus;
+      document.getElementById('f-elec-amt').value = r.elecAmt;
+      document.getElementById('f-elec-due').value = r.elecDue;
+      document.getElementById('f-elec-status').value = r.elecStatus;
+      document.getElementById('f-note').value = r.note;
+      updatePreview();
+      switchTab('tab-add', document.querySelectorAll('.nav-btn')[0]);
+    }
+
+    function deleteRecord(i) {
+      if (confirm('آیا این دوره حذف شود؟')) {
+        records.splice(i, 1);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        renderList();
+        showToast('حذف شد');
+      }
+    }
+
+    function renderReport() {
+      const grand = records.reduce((sum, r) => sum + r.waterAmt + r.gasAmt + r.elecAmt, 0);
+      const s1 = Math.round(grand * (settings.pct1 / 100));
+      const s2 = grand - s1;
+      document.getElementById('rep-grand-total').textContent = fmt(grand) + ' تومان';
+      document.getElementById('rep-name1').textContent = `${settings.name1} (${settings.pct1}٪)`;
+      document.getElementById('rep-name2').textContent = `${settings.name2} (${100 - settings.pct1}٪)`;
+      document.getElementById('rep-share1').textContent = fmt(s1) + ' تومان';
+      document.getElementById('rep-share2').textContent = fmt(s2) + ' تومان';
+    }
+
+    function shareLatestReport() {
+      if (!records.length) { showToast('هیچ دوره‌ای ثبت نشده'); return; }
+      const r = records[0];
+      const tot = r.waterAmt + r.gasAmt + r.elecAmt;
+      const s1 = Math.round(tot * (settings.pct1 / 100));
+      const s2 = tot - s1;
+      const text = `گزارش قبوض مشترک - دوره ${r.month}
+` +
+        `آب: ${fmt(r.waterAmt)} تومان (${r.waterStatus})
+` +
+        `گاز: ${fmt(r.gasAmt)} تومان (${r.gasStatus})
+` +
+        `برق: ${fmt(r.elecAmt)} تومان (${r.elecStatus})
+` +
+        `جمع کل: ${fmt(tot)} تومان
+` +
+        `سهم ${settings.name1}: ${fmt(s1)} تومان
+` +
+        `سهم ${settings.name2}: ${fmt(s2)} تومان`;
+      navigator.clipboard.writeText(text).then(() => showToast('متن گزارش کپی شد'));
+    }
+
+    function loadSettingsUI() {
+      document.getElementById('s-name1').value = settings.name1;
+      document.getElementById('s-name2').value = settings.name2;
+      document.getElementById('s-pct1').value = settings.pct1;
+      document.getElementById('s-pct2').value = 100 - settings.pct1;
+    }
+
+    function updatePct2() {
+      const p1 = Math.min(100, Math.max(0, Number(document.getElementById('s-pct1').value) || 0));
+      document.getElementById('s-pct2').value = 100 - p1;
+    }
+
+    function saveSettings() {
+      settings.name1 = document.getElementById('s-name1').value.trim() || 'خانوار اول';
+      settings.name2 = document.getElementById('s-name2').value.trim() || 'خانوار دوم';
+      settings.pct1 = Math.min(100, Math.max(0, Number(document.getElementById('s-pct1').value) || 50));
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      updatePreview();
+      showToast('تنظیمات ذخیره شد');
+    }
+
+    function exportCSV() {
+      let csv = '﻿ماه,آب,وضعیت آب,گاز,وضعیت گاز,برق,وضعیت برق,جمع کل,سهم خانوار اول,سهم خانوار دوم,توضیحات
+';
+      records.forEach(r => {
+        const tot = r.waterAmt + r.gasAmt + r.elecAmt;
+        const s1 = Math.round(tot * (settings.pct1 / 100));
+        const s2 = tot - s1;
+        csv += `"${r.month}",${r.waterAmt},"${r.waterStatus}",${r.gasAmt},"${r.gasStatus}",${r.elecAmt},"${r.elecStatus}",${tot},${s1},${s2},"${r.note}"
+`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'utility_bills.csv';
+      a.click();
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('service-worker.js').catch(() => {});
+      });
+    }
+
+    updatePreview();
+  </script>
+</body>
+</html>
